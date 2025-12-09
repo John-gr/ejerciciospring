@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Demo Usuarios</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>Usuarios</h1><div class="box">
+<h2>Crear Usuario</h2>
+<input id="name" type="text" placeholder="Nombre">
+<br>
+<input id="telefono" type="text" placeholder="Telefono">
+<br>
+<button onclick="createUser()">Crear</button>
+<p id="create-msg"></p></div>
+<br>
+<div class="box">
+<h2>Buscar Usuario por ID</h2>
+<input id="userId" type="number" placeholder="ID">
+<button onclick="getUser()">Buscar</button>
+<div id="user-result"></div></div>
+
+<br>
+<div class="box">
+<h2>Eliminar Usuario</h2>
+<input type="number" id="deleteId" placeholder="id">
+<button onclick="deleteUser()">Eliminar</button>
+<div id="delete-result"></div></div>
+<br>
+<div class="box">
+<h2>Listar Usuarios</h2>
+<button onclick="loadUsers()">Cargar Lista</button>
+<div id="user-list"></div></div>
+
+<script>
+    async function createUser() {
+        const name = document.getElementById("name").value;
+        const telefono = document.getElementById("telefono").value;
+        const msg = document.getElementById("create-msg");
+
+        msg.innerHTML = "";
+        msg.classList.remove("success","error")
+
+        if(name===""){
+            document.getElementById("name").classList.add("errorInput")
+        }else{document.getElementById("name").classList.remove("errorInput")}
+        if(telefono===""){
+            document.getElementById("telefono").classList.add("errorInput")
+        }else{document.getElementById("telefono").classList.remove("errorInput")}
+
+        if(name===""||telefono===""){
+            return;
+        }
+
+        const response = await fetch("/users", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, telefono })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            msg.textContent="Error "+JSON.stringify(data.error)
+            msg.classList.add("error")
+        } else {
+            msg.classList.add("success")
+            msg.textContent="Exito, id: "+data.id
+        }
+    }
+
+    async function getUser() {
+        const id = document.getElementById("userId").value;
+        const container = document.getElementById("user-result");
+        container.innerHTML = "";
+
+        if(id===""){
+            document.getElementById("userId").classList.add("errorInput")
+            return
+        }else{
+            document.getElementById("userId").classList.remove("errorInput")
+        }
+        const response = await fetch("/users/" + id);
+
+        if (!response.ok) {
+            container.innerHTML = "<p class='error'>Usuario no encontrado</p>";
+            return;
+        }
+
+        const user = await response.json();
+
+        container.innerHTML = `
+        <div class="user-card">
+            <b>ID:</b> ${user.id}<br>
+            <b>Nombre:</b> ${user.name}<br>
+            <b>Telefono:</b> ${user.telefono}
+        </div>
+    `;
+    }
+
+
+    async function deleteUser(){
+        const id=document.getElementById("deleteId").value;
+        const resultado=document.getElementById("delete-result");
+        resultado.textContent="";
+        resultado.classList.remove("success","error");
+        if(id===""){
+            document.getElementById("deleteId").classList.add("errorInput")
+            return
+        }else{
+            document.getElementById("deleteId").classList.remove("errorInput")
+        }
+
+        const response=await fetch("/users/"+id,{
+            method:"DELETE"
+        });
+        if(!response.ok){
+            resultado.textContent="Error, usuario no encontrado";
+            resultado.classList.add("error")
+            return;
+        }
+        const user=await response.json();
+        resultado.classList("success")
+        resultado.textContent="Usuario con id: "+id+" Eliminado"
+    }
+
+    async function loadUsers() {
+        const container = document.getElementById("user-list");
+        container.innerHTML = "";
+
+        const response = await fetch("/users");
+        const users = await response.json();
+
+        users.forEach(user => {
+            container.innerHTML += `
+            <div class="user-card">
+                <b>ID:</b> ${user.id}<br>
+                <b>Nombre:</b> ${user.name}<br>
+                <b>Email:</b> ${user.email}
+            </div>
+        `;
+        });
+    }
+</script>
+
+</body>
+</html>
